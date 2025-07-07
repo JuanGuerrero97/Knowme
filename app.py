@@ -198,9 +198,14 @@ def run_single_scraper(scraper_name, nuips, progress_bar, progress_label):
     cfg = SCRAPERS.get(scraper_name)
     ScraperClass = SCRAPER_CLASSES.get(scraper_name)
 
-    if not ScraperClass or not cfg:
+    #if not ScraperClass or not cfg:
+    #    msg = f"No existe implementación o configuración para '{scraper_name}'."
+    #    return None, msg
+    if ScraperClass is None or SCRAPERS.get(scraper_name) is None:
         msg = f"No existe implementación o configuración para '{scraper_name}'."
         return None, msg
+
+#cfg = SCRAPERS.get(scraper_name)
 
     scraper_instance = ScraperClass(**cfg)
     try:

@@ -23,18 +23,69 @@ class UniversalModularEUChecker:
     tengan ceros a la izquierda. Devuelve información detallada de las coincidencias.
     """
 
-    def __init__(self, eu_list_path: str = "20250522-FULL-1_0.csv") -> None:
+    def __init__(self, eu_list_path: str = None, search_directory: str = ".") -> None:
         """
         Inicializa el verificador cargando y preparando los datos de la lista de la UE.
 
         Parameters
         ----------
-        eu_list_path : str
-            Ruta al archivo CSV de la lista de sanciones de la UE.
-            Se espera que el separador sea ';'
+        eu_list_path : str, opcional
+            Ruta específica al archivo CSV de la UE. Si es None, auto-detecta.
+        search_directory : str
+            Directorio donde buscar archivos de la UE si eu_list_path es None.
         """
-        self.eu_list_path: str = eu_list_path
+        self.search_directory = search_directory
+        self.eu_list_path = self._resolve_eu_file_path(eu_list_path)
         self.df_eu: pd.DataFrame = self._prepare_eu_list_dataframe()
+
+    def _resolve_eu_file_path(self, provided_path: str = None) -> str:
+        """
+        Resuelve la ruta del archivo de la UE, auto-detectando si es necesario.
+        
+        Returns
+        -------
+        str
+            Ruta del archivo de la UE a usar
+            
+        Raises
+        ------
+        FileNotFoundError
+            Si no se encuentra ningún archivo válido de la UE
+        """
+        if provided_path and os.path.exists(provided_path):
+            print(f"Usando archivo especificado: {provided_path}")
+            return provided_path
+        
+        # Patrones de búsqueda para archivos de la UE
+        eu_patterns = [
+            "*-FULL-*.csv",           # Patrón principal
+            "EU_sanctions_list_*.csv", # Del descargador
+            "*EU*.csv",               # Genérico UE
+            "*sanction*.csv"          # Genérico sanciones
+        ]
+        
+        found_files = []
+        
+        for pattern in eu_patterns:
+            search_path = os.path.join(self.search_directory, pattern)
+            matches = glob.glob(search_path)
+            found_files.extend(matches)
+        
+        if not found_files:
+            raise FileNotFoundError(
+                f"No se encontró archivo de la UE en {self.search_directory}. "
+                f"Patrones buscados: {eu_patterns}"
+            )
+        
+        # Ordenar por fecha de modificación (más reciente primero)
+        found_files.sort(key=os.path.getmtime, reverse=True)
+        selected_file = found_files[0]
+        
+        print(f"Auto-detectado archivo UE: {os.path.basename(selected_file)}")
+        if len(found_files) > 1:
+            print(f"Otros archivos encontrados: {[os.path.basename(f) for f in found_files[1:]]}")
+        
+        return selected_file
 
     def _prepare_eu_list_dataframe(self) -> pd.DataFrame:
         """
